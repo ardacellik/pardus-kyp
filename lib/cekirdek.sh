@@ -239,3 +239,242 @@ kullanici_kabuk_degistir() {
 
     return 1
 }
+
+gruplari_listele() {
+    local g_adi _ gid uyeler
+    while IFS=: read -r g_adi _ gid uyeler; do
+        if { [[ "$gid" -ge "$MIN_UID" && "$gid" -le "$MAX_UID" ]] || [[ "$g_adi" == "sudo" || "$g_adi" == "users" ]]; } && [[ "$g_adi" != "nogroup" ]]; then
+            printf '%s|%s|%s\n' "$g_adi" "$gid" "${uyeler:-Yok}"
+        fi
+    done < /etc/group
+}
+
+grup_olustur() {
+    local g_adi="$1"
+
+    root_kontrol || return 1
+
+    if ! grup_adi_gecerli_mi "$g_adi"; then
+        echo "HATA: Gecersiz grup adi formati ($g_adi)." >&2
+        return 1
+    fi
+
+    if getent group "$g_adi" &>/dev/null; then
+        echo "HATA: '$g_adi' grubu zaten mevcut." >&2
+        return 1
+    fi
+
+    if groupadd "$g_adi"; then
+        log_yaz "BASARILI" "Yeni grup olusturuldu: $g_adi"
+        echo "BASARILI: '$g_adi' grubu olusturuldu."
+        return 0
+    fi
+
+    echo "HATA: '$g_adi' grubu olusturulamadi." >&2
+    return 1
+}
+
+grup_sil() {
+    local g_adi="$1"
+
+    root_kontrol || return 1
+
+    if [[ "$g_adi" == "root" || "$g_adi" == "sudo" || "$g_adi" == "users" ]]; then
+        echo "HATA: Sistem grubu silinemez ($g_adi)." >&2
+        log_yaz "KRITIK" "Sistem grubunu silme girisimi engellendi: $g_adi"
+        return 1
+    fi
+
+    if ! getent group "$g_adi" &>/dev/null; then
+        echo "HATA: '$g_adi' grubu bulunamadi." >&2
+        return 1
+    fi
+
+    if groupdel "$g_adi" 2>/dev/null; then
+        log_yaz "BASARILI" "Grup silindi: $g_adi"
+        echo "BASARILI: '$g_adi' grubu silindi."
+        return 0
+    fi
+
+    echo "HATA: '$g_adi' grubu silinemedi (bir kullanicinin birincil grubu olabilir)." >&2
+    return 1
+}
+
+kullanici_gruba_ekle() {
+    local k_adi="$1"
+    local g_adi="$2"
+
+    root_kontrol || return 1
+
+    if ! id "$k_adi" &>/dev/null; then
+        echo "HATA: '$k_adi' kullanicisi bulunamadi." >&2
+        return 1
+    fi
+
+    if ! getent group "$g_adi" &>/dev/null; then
+        echo "HATA: '$g_adi' grubu bulunamadi." >&2
+        return 1
+    fi
+
+    if usermod -aG "$g_adi" "$k_adi"; then
+        log_yaz "BASARILI" "Kullanici gruba eklendi: $k_adi -> $g_adi"
+        echo "BASARILI: '$k_adi' kullanicisi '$g_adi' grubuna eklendi."
+        return 0
+    fi
+
+    return 1
+}
+
+kullanici_gruptan_cikar() {
+    local k_adi="$1"
+    local g_adi="$2"
+
+    root_kontrol || return 1
+
+    if ! id "$k_adi" &>/dev/null; then
+        echo "HATA: '$k_adi' kullanicisi bulunamadi." >&2
+        return 1
+    fi
+
+    if ! getent group "$g_adi" &>/dev/null; then
+        echo "HATA: '$g_adi' grubu bulunamadi." >&2
+        return 1
+    fi
+
+    if gpasswd -d "$k_adi" "$g_adi" &>/dev/null; then
+        log_yaz "BASARILI" "Kullanici gruptan cikarildi: $k_adi <- $g_adi"
+        echo "BASARILI: '$k_adi' kullanicisi '$g_adi' grubundan cikarildi."
+        return 0
+    fi
+
+    echo "HATA: '$k_adi' kullanicisi '$g_adi' grubundan cikarilamadi." >&2
+    return 1
+}
+
+csv_toplu_kullanici_ekle() {
+    local csv_dosyasi="$1"
+
+    root_kontrol || return 1
+
+    if [[ ! -f "$csv_dosyasi" ]]; then
+        echo "HATA: CSV dosyasi bulunamadi ($csv_dosyasi)." >&2
+        return 1
+    fi
+
+    local basarili=0
+    local hatali=0
+    local satir_no=0
+    local k_adi sifre ek_grup kabuk
+
+    while IFS="$CSV_AYIRICI" read -r k_adi sifre ek_grup kabuk || [[ -n "$k_adi" ]]; do
+        satir_no=$((satir_no + 1))
+        k_adi="${k_adi//$'\r'/}"
+        sifre="${sifre//$'\r'/}"
+        ek_grup="${ek_grup//$'\r'/}"
+        kabuk="${kabuk//$'\r'/}"
+
+        [[ -z "$k_adi" || "$k_adi" == "kullanici_adi" || "$k_adi" =~ ^# ]] && continue
+
+        if kullanici_ekle "$k_adi" "$sifre" "$ek_grup" "${kabuk:-$VARSAYILAN_KABUK}" >/dev/null 2>&1; then
+            basarili=$((basarili + 1))
+        else
+            hatali=$((hatali + 1))
+            log_yaz "UYARI" "CSV satir $satir_no atlandi: $k_adi"
+        fi
+    done < "$csv_dosyasi"
+
+    log_yaz "BILGI" "CSV toplu aktarim tamamlandi ($csv_dosyasi): $basarili basarili, $hatali hatali"
+    printf 'Toplu islem tamamlandi -> Basarili: %d | Hatali/Atlanan: %d\n' "$basarili" "$hatali"
+}
+
+sistem_raporu_olustur() {
+    local hedef_dosya="${1:-}"
+    local tarih
+    tarih="$(date '+%Y-%m-%d %H:%M:%S')"
+
+    if [[ -z "$hedef_dosya" ]]; then
+        mkdir -p "$RAPOR_DIZINI" 2>/dev/null || RAPOR_DIZINI="/tmp/pardus-kyp-raporlar"
+        mkdir -p "$RAPOR_DIZINI"
+        hedef_dosya="${RAPOR_DIZINI}/rapor_$(date '+%Y%m%d_%H%M%S').txt"
+    fi
+
+    {
+        echo "============================================================"
+        echo "PARDUS KULLANICI VE GRUP YONETIM PANELI - SISTEM RAPORU"
+        echo "Olusturulma Tarihi : $tarih"
+        echo "Sunucu / Makine    : $(hostname)"
+        echo "============================================================"
+        echo ""
+        echo "[1] NORMAL KULLANICILAR (UID $MIN_UID - $MAX_UID)"
+        printf '%-18s %-8s %-8s %-22s %-15s %-10s\n' "KULLANICI" "UID" "GID" "EV DIZINI" "KABUK" "DURUM"
+        echo "--------------------------------------------------------------------------------"
+        kullanicilari_listele | while IFS='|' read -r k uid gid ev kabuk durum; do
+            printf '%-18s %-8s %-8s %-22s %-15s %-10s\n' "$k" "$uid" "$gid" "$ev" "$kabuk" "$durum"
+        done
+        echo ""
+        echo "[2] SISTEM VE OZEL GRUPLAR"
+        printf '%-20s %-8s %s\n' "GRUP ADI" "GID" "UYELER"
+        echo "--------------------------------------------------------------------------------"
+        gruplari_listele | while IFS='|' read -r g gid uyeler; do
+            printf '%-20s %-8s %s\n' "$g" "$gid" "$uyeler"
+        done
+        echo ""
+        echo "[3] SUDO YETKILI KULLANICILAR"
+        getent group sudo || echo "Sudo grubu okunamadi."
+        echo ""
+        echo "[4] SON 10 ISLEM LOGU"
+        if [[ -f "$LOG_DOSYASI" ]]; then
+            tail -n 10 "$LOG_DOSYASI"
+        elif [[ -f "/tmp/pardus-kyp.log" ]]; then
+            tail -n 10 "/tmp/pardus-kyp.log"
+        else
+            echo "Henuz log kaydi bulunmuyor."
+        fi
+    } > "$hedef_dosya"
+
+    log_yaz "BILGI" "Sistem raporu olusturuldu: $hedef_dosya"
+    echo "$hedef_dosya"
+}
+
+cron_gorevi_ayarla() {
+    local zaman_ifadesi="${1:-$VARSAYILAN_CRON}"
+    local betik_yolu="${PROJE_DIZINI}/pardus-kyp.sh"
+    local etiket="# PARDUS-KYP-OTOMATIK-RAPOR"
+
+    root_kontrol || return 1
+
+    local mevcut_cron
+    mevcut_cron="$(crontab -l 2>/dev/null | grep -v "$etiket" || true)"
+
+    {
+        [[ -n "$mevcut_cron" ]] && printf '%s\n' "$mevcut_cron"
+        printf '%s %s --otomatik-rapor %s\n' "$zaman_ifadesi" "$betik_yolu" "$etiket"
+    } | crontab -
+
+    log_yaz "BASARILI" "Cron zamanlanmis rapor gorevi ayarlandi: $zaman_ifadesi"
+    echo "BASARILI: Zamanlanmis rapor gorevi kaydedildi ($zaman_ifadesi)."
+}
+
+cron_gorevi_kaldir() {
+    local etiket="# PARDUS-KYP-OTOMATIK-RAPOR"
+
+    root_kontrol || return 1
+
+    local mevcut_cron
+    mevcut_cron="$(crontab -l 2>/dev/null | grep -v "$etiket" || true)"
+    printf '%s\n' "$mevcut_cron" | crontab -
+
+    log_yaz "BILGI" "Cron zamanlanmis rapor gorevi kaldirildi."
+    echo "BASARILI: Zamanlanmis rapor gorevi kaldirildi."
+}
+
+cron_durumu_getir() {
+    local etiket="# PARDUS-KYP-OTOMATIK-RAPOR"
+    local kayit
+    kayit="$(crontab -l 2>/dev/null | grep "$etiket" || true)"
+    if [[ -n "$kayit" ]]; then
+        echo "Aktif: $kayit"
+    else
+        echo "Pasif (Tanimli zamanlanmis gorev yok)"
+    fi
+}
