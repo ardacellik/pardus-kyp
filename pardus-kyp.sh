@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+export DISPLAY="${DISPLAY:-:0}"; export XAUTHORITY="${XAUTHORITY:-/home/${SUDO_USER:-arda}/.Xauthority}"
 # Pardus Kullanici ve Grup Yonetim Paneli (KYP) - Ana Baslatici
 
 set -uo pipefail

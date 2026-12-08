@@ -1,0 +1,4 @@
+*.log
+*.tmp
+rapor_*.txt
+.DS_Store
