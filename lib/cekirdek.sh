@@ -494,3 +494,24 @@ oturum_acan_kullanicilari_listele() {
 komut_hata_logla() {
     printf '[%s] [HATA] %s\n' "$(date '+%Y-%m-%d %H:%M:%S')" "$1" 2>> "$LOG_DOSYASI" >> "$LOG_DOSYASI"
 }
+
+sifre_uzunluk_kontrol() {
+    local sifre="$1" min="${MIN_SIFRE_UZUNLUGU:-6}"
+    if [[ "${#sifre}" -lt "$min" ]]; then
+        echo "HATA: Sifre en az $min karakter olmalidir." >&2
+        return 1
+    fi
+    return 0
+}
+
+kullanici_detay_getir() {
+    local kullanici="$1"
+    if ! id "$kullanici" >/dev/null 2>&1; then
+        echo "HATA: Kullanici bulunamadi: $kullanici" >&2
+        return 1
+    fi
+    printf "=== Kullanici Kimlik ve Grup Bilgisi ===\n"
+    id "$kullanici"
+    printf "=== Hesap ve Parola Durumu ===\n"
+    passwd -S "$kullanici" 2>/dev/null || getent passwd "$kullanici"
+}
