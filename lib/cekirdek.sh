@@ -515,3 +515,26 @@ kullanici_detay_getir() {
     printf "=== Hesap ve Parola Durumu ===\n"
     passwd -S "$kullanici" 2>/dev/null || getent passwd "$kullanici"
 }
+
+guvenlik_denetimi() {
+    printf "=== Pardus-KYP Guvenlik ve Yetki Denetimi ===\n"
+    printf "1) Root (UID 0) Yetkili Hesaplar:\n"
+    awk -F: '$3 == 0 {print "   - " $1}' /etc/passwd
+    printf "2) Sudo Grubu Uyeleri:\n"
+    getent group sudo | awk -F: '{print "   - " ($4 == "" ? "Yok" : $4)}'
+    printf "3) Kilitli Hesaplar:\n"
+    passwd -Sa 2>/dev/null | awk '$2 == "L" {print "   - " $1}' || true
+}
+
+log_ozeti_getir() {
+    local log_dosyasi="${LOG_DOSYASI:-/var/log/pardus-kyp.log}"
+    if [[ ! -f "$log_dosyasi" ]]; then
+        echo "Henuz log kaydi bulunmuyor."
+        return 0
+    fi
+    local toplam hata
+    toplam=$(wc -l < "$log_dosyasi")
+    hata=$(grep -c "\[HATA\]" "$log_dosyasi" || true)
+    printf "Toplam Log Satiri: %s | Hata Kaydi: %s\n" "$toplam" "$hata"
+    tail -n 5 "$log_dosyasi"
+}
