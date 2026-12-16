@@ -478,3 +478,19 @@ cron_durumu_getir() {
         echo "Pasif (Tanimli zamanlanmis gorev yok)"
     fi
 }
+
+bagimlilik_kontrol() {
+    local eksik=0 arac
+    for arac in whiptail zenity crontab awk getent; do
+        command -v "$arac" >/dev/null 2>&1 || { echo "HATA: Eksik paket: $arac" >&2; eksik=1; }
+    done
+    return "$eksik"
+}
+
+oturum_acan_kullanicilari_listele() {
+    getent passwd | awk -F: '$3 >= 1000 && $3 <= 60000 && $7 !~ /(nologin|false)$/ {print $1}' | sort
+}
+
+komut_hata_logla() {
+    printf '[%s] [HATA] %s\n' "$(date '+%Y-%m-%d %H:%M:%S')" "$1" 2>> "$LOG_DOSYASI" >> "$LOG_DOSYASI"
+}
