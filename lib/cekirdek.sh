@@ -538,3 +538,13 @@ log_ozeti_getir() {
     printf "Toplam Log Satiri: %s | Hata Kaydi: %s\n" "$toplam" "$hata"
     tail -n 5 "$log_dosyasi"
 }
+
+kullanicilari_csv_disa_aktar() {
+    local zaman hedef_dosya
+    zaman="$(date '+%Y%m%d_%H%M%S')"
+    hedef_dosya="${1:-${RAPOR_DIZINI:-/var/log/pardus-kyp-raporlar}/kullanicilar_${zaman}.csv}"
+    mkdir -p "$(dirname "$hedef_dosya")"
+    printf 'kullanici_adi,uid,gid,aciklama,ev_dizini,kabuk\n' > "$hedef_dosya"
+    awk -F: '$3 >= 1000 && $3 <= 60000 {printf "%s,%s,%s,%s,%s,%s\n", $1, $3, $4, $5, $6, $7}' /etc/passwd >> "$hedef_dosya"
+    echo "$hedef_dosya"
+}
