@@ -27,7 +27,7 @@ log_yaz() {
     local tarih
     local aktif_kullanici
     tarih="$(date '+%Y-%m-%d %H:%M:%S')"
-    aktif_kullanici="${SUDO_USER:-$USER}"
+    aktif_kullanici="${SUDO_USER:-${USER:-${LOGNAME:-root}}}"
 
     local log_klasoru
     log_klasoru="$(dirname "$LOG_DOSYASI")"
@@ -429,10 +429,16 @@ sistem_raporu_olustur() {
             printf '%-20s %-8s %s\n' "$g" "$gid" "$uyeler"
         done
         echo ""
-        echo "[3] SUDO YETKILI KULLANICILAR"
+        echo "[3] OTURUM ACABILEN KULLANICILAR"
+        oturum_acan_kullanicilari_listele | awk '{say++; print} END {if (!say) print "Oturum acabilen kullanici bulunamadi."}'
+        echo ""
+        echo "[4] KILITLI HESAPLAR"
+        kullanicilari_listele | awk -F'|' '$6 == "Kilitli" {say++; print $1} END {if (!say) print "Kilitli hesap bulunmuyor."}'
+        echo ""
+        echo "[5] SUDO YETKILI KULLANICILAR"
         getent group sudo || echo "Sudo grubu okunamadi."
         echo ""
-        echo "[4] SON 10 ISLEM LOGU"
+        echo "[6] SON 10 ISLEM LOGU"
         if [[ -f "$LOG_DOSYASI" ]]; then
             tail -n 10 "$LOG_DOSYASI"
         elif [[ -f "/tmp/pardus-kyp.log" ]]; then
