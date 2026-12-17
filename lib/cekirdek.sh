@@ -50,11 +50,13 @@ root_kontrol() {
 
 kullanici_adi_gecerli_mi() {
     local ad="$1"
+    local LC_ALL=C
     [[ "$ad" =~ ^[a-z_][a-z0-9_-]{0,31}$ ]]
 }
 
 grup_adi_gecerli_mi() {
     local ad="$1"
+    local LC_ALL=C
     [[ "$ad" =~ ^[a-z_][a-z0-9_-]{0,31}$ ]]
 }
 
@@ -94,8 +96,8 @@ kullanici_ekle() {
         return 1
     fi
 
-    if [[ -z "$sifre" || ${#sifre} -lt 6 ]]; then
-        echo "HATA: Sifre en az 6 karakter olmalidir." >&2
+    if [[ -z "$sifre" || ${#sifre} -lt "${MIN_SIFRE_UZUNLUGU:-6}" ]]; then
+        echo "HATA: Sifre en az ${MIN_SIFRE_UZUNLUGU:-6} karakter olmalidir." >&2
         return 1
     fi
 
@@ -546,6 +548,6 @@ kullanicilari_csv_disa_aktar() {
     hedef_dosya="${1:-${RAPOR_DIZINI:-/var/log/pardus-kyp-raporlar}/kullanicilar_${zaman}.csv}"
     mkdir -p "$(dirname "$hedef_dosya")"
     printf 'kullanici_adi,uid,gid,aciklama,ev_dizini,kabuk\n' > "$hedef_dosya"
-    awk -F: '$3 >= 1000 && $3 <= 60000 {printf "%s,%s,%s,%s,%s,%s\n", $1, $3, $4, $5, $6, $7}' /etc/passwd >> "$hedef_dosya"
+    awk -F: -v min="${MIN_UID:-1000}" -v max="${MAX_UID:-60000}" '$3 >= min && $3 <= max {g=$5; gsub(/"/, "\"\"", g); printf "%s,%s,%s,\"%s\",%s,%s\n", $1, $3, $4, g, $6, $7}' /etc/passwd >> "$hedef_dosya"
     echo "$hedef_dosya"
 }
