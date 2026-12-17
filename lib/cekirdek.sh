@@ -149,6 +149,14 @@ kullanici_sil() {
         return 1
     fi
 
+    local k_uid
+    k_uid="$(id -u "$k_adi")"
+    if [[ "$k_uid" -lt "${MIN_UID:-1000}" || "$k_uid" -gt "${MAX_UID:-60000}" ]]; then
+        echo "HATA: Sistem kullanicisi silinemez ($k_adi, UID: $k_uid)." >&2
+        log_yaz "KRITIK" "Sistem kullanicisini silme girisimi engellendi: $k_adi (UID: $k_uid)"
+        return 1
+    fi
+
     if [[ "$ev_sil" == "evet" ]]; then
         userdel -r "$k_adi" &>/dev/null || userdel "$k_adi" &>/dev/null
     else
@@ -177,8 +185,8 @@ kullanici_sifre_degistir() {
         return 1
     fi
 
-    if [[ -z "$yeni_sifre" || ${#yeni_sifre} -lt 6 ]]; then
-        echo "HATA: Yeni sifre en az 6 karakter olmalidir." >&2
+    if [[ -z "$yeni_sifre" || ${#yeni_sifre} -lt "${MIN_SIFRE_UZUNLUGU:-6}" ]]; then
+        echo "HATA: Yeni sifre en az ${MIN_SIFRE_UZUNLUGU:-6} karakter olmalidir." >&2
         return 1
     fi
 
@@ -491,7 +499,7 @@ bagimlilik_kontrol() {
 }
 
 oturum_acan_kullanicilari_listele() {
-    getent passwd | awk -F: '$3 >= 1000 && $3 <= 60000 && $7 !~ /(nologin|false)$/ {print $1}' | sort
+    getent passwd | awk -F: -v min="${MIN_UID:-1000}" -v max="${MAX_UID:-60000}" '$3 >= min && $3 <= max && $7 !~ /(nologin|false)$/ {print $1}' | sort
 }
 
 komut_hata_logla() {
@@ -543,11 +551,12 @@ log_ozeti_getir() {
 }
 
 kullanicilari_csv_disa_aktar() {
-    local zaman hedef_dosya
+    local zaman hedef_dosya sep
     zaman="$(date '+%Y%m%d_%H%M%S')"
     hedef_dosya="${1:-${RAPOR_DIZINI:-/var/log/pardus-kyp-raporlar}/kullanicilar_${zaman}.csv}"
+    sep="${CSV_AYIRICI:-,}"
     mkdir -p "$(dirname "$hedef_dosya")"
-    printf 'kullanici_adi,uid,gid,aciklama,ev_dizini,kabuk\n' > "$hedef_dosya"
-    awk -F: -v min="${MIN_UID:-1000}" -v max="${MAX_UID:-60000}" '$3 >= min && $3 <= max {g=$5; gsub(/"/, "\"\"", g); printf "%s,%s,%s,\"%s\",%s,%s\n", $1, $3, $4, g, $6, $7}' /etc/passwd >> "$hedef_dosya"
+    printf 'kullanici_adi%suid%sgid%saciklama%sev_dizini%skabuk\n' "$sep" "$sep" "$sep" "$sep" "$sep" > "$hedef_dosya"
+    awk -F: -v min="${MIN_UID:-1000}" -v max="${MAX_UID:-60000}" -v sep="$sep" '$3 >= min && $3 <= max {g=$5; gsub(/"/, "\"\"", g); printf "%s%s%s%s%s%s\"%s\"%s%s%s%s\n", $1, sep, $3, sep, $4, sep, g, sep, $6, sep, $7}' /etc/passwd >> "$hedef_dosya"
     echo "$hedef_dosya"
 }
