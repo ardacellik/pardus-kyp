@@ -481,7 +481,8 @@ cron_durumu_getir() {
 
 bagimlilik_kontrol() {
     local eksik=0 arac
-    for arac in whiptail zenity crontab awk getent; do
+    local ZORUNLU_ARACLAR=("whiptail" "zenity" "crontab" "awk" "getent")
+    for arac in "${ZORUNLU_ARACLAR[@]}"; do
         command -v "$arac" >/dev/null 2>&1 || { echo "HATA: Eksik paket: $arac" >&2; eksik=1; }
     done
     return "$eksik"
