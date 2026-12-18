@@ -207,12 +207,28 @@ gui_kabuk_degistir() {
     fi
 }
 
+gui_kullanici_detay() {
+    local k_adi cikti gecici
+    k_adi=$(gui_kullanici_sec "Kullanici Detayi") || return 0
+
+    if ! cikti=$(kullanici_detay_getir "$k_adi" 2>&1); then
+        gui_hata "Kullanici Detayi" "$cikti"
+        return 0
+    fi
+
+    gecici="$(mktemp /tmp/kyp_gui_detay.XXXXXX)"
+    printf '%s\n' "$cikti" > "$gecici"
+    zenity --text-info --title="$GUI_BASLIK - Kullanici Detayi ($k_adi)" \
+        --filename="$gecici" --width=700 --height=360 2>/dev/null || true
+    rm -f "$gecici"
+}
+
 gui_kullanici_menusu() {
     while true; do
         local secim
         secim=$(zenity --list --title="$GUI_BASLIK - Kullanici Yonetimi" \
             --text="Bir kullanici islemi secin:" \
-            --width=580 --height=380 \
+            --width=580 --height=420 \
             --column="Kod" --column="Islem" \
             "1" "Sistemdeki Kullanicilari Listele" \
             "2" "Yeni Kullanici Ekle" \
@@ -220,6 +236,7 @@ gui_kullanici_menusu() {
             "4" "Kullanici Sifresi Degistir" \
             "5" "Hesap Kilitle / Kilidi Ac" \
             "6" "Kullanici Giris Kabugunu Degistir" \
+            "7" "Kullanici Detayini Goruntule" \
             "0" "Ana Menuye Don" \
             2>/dev/null) || break
 
@@ -230,6 +247,7 @@ gui_kullanici_menusu() {
             4) gui_sifre_degistir ;;
             5) gui_durum_degistir ;;
             6) gui_kabuk_degistir ;;
+            7) gui_kullanici_detay ;;
             0|"") break ;;
         esac
     done
@@ -350,12 +368,15 @@ gui_csv_toplu_ekle() {
 gui_rapor_ve_log_menusu() {
     while true; do
         local secim
-        secim=$(zenity --list --title="$GUI_BASLIK - Raporlama ve Loglar" \
+        secim=$(zenity --list --title="$GUI_BASLIK - Raporlama, Guvenlik ve Loglar" \
             --text="Bir islem secin:" \
-            --width=560 --height=280 \
+            --width=600 --height=380 \
             --column="Kod" --column="Islem" \
             "1" "Anlik Sistem Raporu Olustur ve Goruntule" \
             "2" "Denetim Loglarini Goruntule" \
+            "3" "Guvenlik ve Yetki Denetimi" \
+            "4" "Log Ozetini Goruntule" \
+            "5" "Kullanici Listesini CSV Disa Aktar" \
             "0" "Ana Menuye Don" \
             2>/dev/null) || break
 
@@ -374,6 +395,36 @@ gui_rapor_ve_log_menusu() {
                         --filename="$aktif_log" --width=800 --height=500 2>/dev/null || true
                 else
                     gui_bilgi "Bilgi" "Henuz kaydedilmis bir log dosyasi bulunmuyor."
+                fi
+                ;;
+            3)
+                local denetim_gecici
+                denetim_gecici="$(mktemp /tmp/kyp_gui_denetim.XXXXXX)"
+                guvenlik_denetimi > "$denetim_gecici" 2>&1
+                zenity --text-info --title="$GUI_BASLIK - Guvenlik ve Yetki Denetimi" \
+                    --filename="$denetim_gecici" --width=700 --height=420 2>/dev/null || true
+                rm -f "$denetim_gecici"
+                ;;
+            4)
+                local ozet_gecici
+                ozet_gecici="$(mktemp /tmp/kyp_gui_log_ozet.XXXXXX)"
+                log_ozeti_getir > "$ozet_gecici" 2>&1
+                zenity --text-info --title="$GUI_BASLIK - Log Ozeti" \
+                    --filename="$ozet_gecici" --width=780 --height=360 2>/dev/null || true
+                rm -f "$ozet_gecici"
+                ;;
+            5)
+                local varsayilan_csv hedef_csv csv_cikti
+                mkdir -p "${RAPOR_DIZINI:-/var/log/pardus-kyp-raporlar}" 2>/dev/null || true
+                varsayilan_csv="${RAPOR_DIZINI:-/var/log/pardus-kyp-raporlar}/kullanicilar_$(date '+%Y%m%d_%H%M%S').csv"
+                hedef_csv=$(zenity --entry --title="$GUI_BASLIK - CSV Disa Aktar" \
+                    --text="CSV dosyasinin kaydedilecegi tam yolu girin:" \
+                    --entry-text="$varsayilan_csv" --width=560 2>/dev/null) || continue
+                [[ -z "$hedef_csv" ]] && continue
+                if csv_cikti=$(kullanicilari_csv_disa_aktar "$hedef_csv" 2>&1); then
+                    gui_bilgi "CSV Disa Aktarim" "Kullanici listesi CSV olarak disa aktarildi:\n$csv_cikti"
+                else
+                    gui_hata "CSV Disa Aktarim Hatasi" "$csv_cikti"
                 fi
                 ;;
             0|"") break ;;

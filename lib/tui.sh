@@ -90,7 +90,7 @@ tui_kullanici_ekle() {
         --inputbox "Kullanici adini girin (orn: ahmet_yilmaz):" 10 60 3>&1 1>&2 2>&3) || return 0
 
     sifre=$(whiptail --backtitle "$TUI_BASLIK" --title "Yeni Kullanici Ekle" \
-        --passwordbox "'$k_adi' icin sifre belirleyin (en az 6 karakter):" 10 60 3>&1 1>&2 2>&3) || return 0
+        --passwordbox "'$k_adi' icin sifre belirleyin (en az ${MIN_SIFRE_UZUNLUGU:-6} karakter):" 10 60 3>&1 1>&2 2>&3) || return 0
 
     sifre_tekrar=$(whiptail --backtitle "$TUI_BASLIK" --title "Yeni Kullanici Ekle" \
         --passwordbox "Sifreyi dogrulamak icin tekrar girin:" 10 60 3>&1 1>&2 2>&3) || return 0
@@ -141,7 +141,7 @@ tui_sifre_degistir() {
     k_adi=$(tui_kullanici_sec "Kullanici Sifresi Degistir") || return 0
 
     yeni_sifre=$(whiptail --backtitle "$TUI_BASLIK" --title "Sifre Guncelle" \
-        --passwordbox "'$k_adi' icin yeni sifreyi girin (en az 6 karakter):" 10 62 3>&1 1>&2 2>&3) || return 0
+        --passwordbox "'$k_adi' icin yeni sifreyi girin (en az ${MIN_SIFRE_UZUNLUGU:-6} karakter):" 10 62 3>&1 1>&2 2>&3) || return 0
 
     tekrar=$(whiptail --backtitle "$TUI_BASLIK" --title "Sifre Guncelle" \
         --passwordbox "Yeni sifreyi tekrar girin:" 10 62 3>&1 1>&2 2>&3) || return 0
@@ -193,17 +193,34 @@ tui_kabuk_degistir() {
     fi
 }
 
+tui_kullanici_detay() {
+    local k_adi cikti gecici
+    k_adi=$(tui_kullanici_sec "Kullanici Detayi") || return 0
+
+    if ! cikti=$(kullanici_detay_getir "$k_adi" 2>&1); then
+        tui_bilgi "Hata" "$cikti"
+        return 0
+    fi
+
+    gecici="$(mktemp /tmp/kyp_detay.XXXXXX)"
+    printf '%s\n' "$cikti" > "$gecici"
+    whiptail --backtitle "$TUI_BASLIK" --title "Kullanici Detayi ($k_adi)" \
+        --scrolltext --textbox "$gecici" 16 78
+    rm -f "$gecici"
+}
+
 tui_kullanici_menusu() {
     while true; do
         local secim
         secim=$(whiptail --backtitle "$TUI_BASLIK" --title "Kullanici Yonetimi" \
-            --menu "Bir islem secin:" 18 68 8 \
+            --menu "Bir islem secin:" 19 68 9 \
             "1" "Sistemdeki Kullanicilari Listele" \
             "2" "Yeni Kullanici Ekle" \
             "3" "Kullanici Sil" \
             "4" "Kullanici Sifresi Degistir" \
             "5" "Hesap Kilitle / Kilidi Ac" \
             "6" "Kullanici Giris Kabugunu Degistir" \
+            "7" "Kullanici Detayini Goruntule" \
             "0" "Ana Menuye Don" \
             3>&1 1>&2 2>&3) || break
 
@@ -214,6 +231,7 @@ tui_kullanici_menusu() {
             4) tui_sifre_degistir ;;
             5) tui_durum_degistir ;;
             6) tui_kabuk_degistir ;;
+            7) tui_kullanici_detay ;;
             0) break ;;
         esac
     done
@@ -338,10 +356,13 @@ tui_csv_toplu_ekle() {
 tui_rapor_ve_log_menusu() {
     while true; do
         local secim
-        secim=$(whiptail --backtitle "$TUI_BASLIK" --title "Raporlama ve Denetim Loglari" \
-            --menu "Bir islem secin:" 15 68 4 \
+        secim=$(whiptail --backtitle "$TUI_BASLIK" --title "Raporlama, Guvenlik ve Loglar" \
+            --menu "Bir islem secin:" 18 70 7 \
             "1" "Anlik Sistem Raporu Olustur ve Goruntule" \
             "2" "Islem Loglarini Goruntule" \
+            "3" "Guvenlik ve Yetki Denetimi" \
+            "4" "Log Ozetini Goruntule" \
+            "5" "Kullanici Listesini CSV Disa Aktar" \
             "0" "Ana Menuye Don" \
             3>&1 1>&2 2>&3) || break
 
@@ -360,6 +381,35 @@ tui_rapor_ve_log_menusu() {
                         --scrolltext --textbox "$aktif_log" 20 82
                 else
                     tui_bilgi "Bilgi" "Henuz kaydedilmis bir log dosyasi bulunmuyor."
+                fi
+                ;;
+            3)
+                local denetim_gecici
+                denetim_gecici="$(mktemp /tmp/kyp_denetim.XXXXXX)"
+                guvenlik_denetimi > "$denetim_gecici" 2>&1
+                whiptail --backtitle "$TUI_BASLIK" --title "Guvenlik ve Yetki Denetimi" \
+                    --scrolltext --textbox "$denetim_gecici" 18 78
+                rm -f "$denetim_gecici"
+                ;;
+            4)
+                local ozet_gecici
+                ozet_gecici="$(mktemp /tmp/kyp_log_ozet.XXXXXX)"
+                log_ozeti_getir > "$ozet_gecici" 2>&1
+                whiptail --backtitle "$TUI_BASLIK" --title "Log Ozeti" \
+                    --scrolltext --textbox "$ozet_gecici" 16 84
+                rm -f "$ozet_gecici"
+                ;;
+            5)
+                local varsayilan_csv hedef_csv csv_cikti
+                varsayilan_csv="${RAPOR_DIZINI:-/var/log/pardus-kyp-raporlar}/kullanicilar_$(date '+%Y%m%d_%H%M%S').csv"
+                hedef_csv=$(whiptail --backtitle "$TUI_BASLIK" --title "CSV Disa Aktar" \
+                    --inputbox "CSV dosyasinin kaydedilecegi tam yolu girin:" 10 72 "$varsayilan_csv" \
+                    3>&1 1>&2 2>&3) || continue
+                [[ -z "$hedef_csv" ]] && continue
+                if csv_cikti=$(kullanicilari_csv_disa_aktar "$hedef_csv" 2>&1); then
+                    tui_bilgi "CSV Disa Aktarim" "Kullanici listesi CSV olarak disa aktarildi:\n$csv_cikti"
+                else
+                    tui_bilgi "CSV Disa Aktarim Hatasi" "$csv_cikti"
                 fi
                 ;;
             0) break ;;
@@ -409,7 +459,7 @@ tui_ana_menu() {
             "1" "Kullanici Yonetimi (Ekle, Sil, Sifre, Kilit, Kabuk)" \
             "2" "Grup Yonetimi (Olustur, Sil, Uye Ekle/Cikar)" \
             "3" "CSV Dosyasindan Toplu Kullanici Ekle" \
-            "4" "Sistem Raporu ve Denetim Loglari" \
+            "4" "Rapor, Guvenlik Denetimi, Log ve CSV" \
             "5" "Zamanlanmis Otomatik Rapor (Cron)" \
             "0" "Cikis" \
             3>&1 1>&2 2>&3) || break
