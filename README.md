@@ -170,6 +170,23 @@ sudo ./pardus-kyp.sh --cron-durum
 - **Grafik oturum değişkenleri:** `sudo` altında masaüstü pencerelerinin açılabilmesi için `pardus-kyp.sh:2` satırında `DISPLAY` ve `XAUTHORITY` varsayılanları tanımlanır (`SUDO_USER` tanımlı değilse `arda` ev dizinine düşer).
 - **`cron` entegrasyonu:** `crontab` kayıtları `# PARDUS-KYP-OTOMATIK-RAPOR` etiketiyle yönetildiğinden kullanıcının diğer zamanlanmış görevleri korunur (`lib/cekirdek.sh:455`, `lib/cekirdek.sh:474`, `lib/cekirdek.sh:487`).
 
+## Zorunlu Özellikler Tablosu
+
+Proje yönergesinin 4. bölümündeki 10 zorunlu özelliğin kod karşılıkları aşağıdadır:
+
+| No | Özellik | Kodda Karşılandığı Dosya ve Satır | Açıklama |
+| --- | --- | --- | --- |
+| 1 | Üç çalışma kipi (GUI, TUI, CLI) | `pardus-kyp.sh:100-233`, `lib/tui.sh:454`, `lib/gui.sh:473` | `--tui` (`whiptail`), `--gui` (`zenity`) ve arayüzsüz CLI parametreleriyle aynı `lib/cekirdek.sh` işlevleri çağrılır. |
+| 2 | Cron ile zamanlama | `lib/cekirdek.sh:455,474,487`, `pardus-kyp.sh:222-230` | `cron_gorevi_ayarla()`, `cron_gorevi_kaldir()` ve `cron_durumu_getir()` ile `crontab` yönetilir (`# PARDUS-KYP-OTOMATIK-RAPOR`). |
+| 3 | Günlük (log) tutma (`>>` ve `2>>`) | `lib/cekirdek.sh:24,38-39`, `lib/cekirdek.sh:511-512` | `log_yaz()` tarihli kayıtları `>>` ile `$LOG_DOSYASI` dosyasına ekler; `komut_hata_logla()` hataları `2>>` ile yönlendirir. |
+| 4 | Fonksiyonlar (en az 3) | `pardus-kyp.sh:16,58,78`, `lib/cekirdek.sh:7-568`, `lib/tui.sh:12-476`, `lib/gui.sh:12-497` | Toplam 77 fonksiyon (`pardus-kyp.sh`: 3, `cekirdek.sh`: 29, `tui.sh`: 22, `gui.sh`: 23). |
+| 5 | Koşul ve döngüler (`if`, `case`, `for`/`while`) | `pardus-kyp.sh:59,81,100`, `lib/cekirdek.sh:379,501` | `if` (`pardus-kyp.sh:59`), `case` (`pardus-kyp.sh:81,100`), `while` (`lib/cekirdek.sh:379`) ve `for` (`lib/cekirdek.sh:501`) kullanılır. |
+| 6 | Bash dizisi | `lib/cekirdek.sh:500-501` | `ZORUNLU_ARACLAR=("whiptail" "zenity" "crontab" "awk" "getent")` dizisi tanımlanır ve döngüde denetlenir. |
+| 7 | Pipe zinciri (en az 3 komut) | `lib/cekirdek.sh:508` | `getent passwd \| awk ... \| sort` şeklinde 3 komutlu pipe zinciriyle oturum açabilen kullanıcılar sıralanır. |
+| 8 | Düzenli ifade (`grep`, `sed`, `awk`) | `lib/cekirdek.sh:508,554` | `awk` içinde `$7 !~ /(nologin\|false)$/` ve `grep -c "\[HATA\]"` düzenli ifadeleri kullanılır (ek `=~` doğrulama: `lib/cekirdek.sh:54,60`). |
+| 9 | Ayarlar (ayar dosyası) | `ayarlar.conf`, `lib/cekirdek.sh:7` | `ayarlari_yukle()` işlevi tüm eşik ve yol değerlerini `ayarlar.conf` dosyasından okur. |
+| 10 | Hata kontrolü | `pardus-kyp.sh:5,86-98,122-238`, `lib/cekirdek.sh:43,99,141,154,292,498-502` | `set -uo pipefail`, `root_kontrol()`, `bagimlilik_kontrol()`, çıkış kodu ve parametre kontrolleri bulunur. |
+
 ## Ekran Görüntüleri
 
 Ekran görüntüleri için `screenshots/` dizini hazırlanmıştır. TUI, GUI ve CLI kullanım görüntüleri eklendiğinde bu bölümde bağlantılanacaktır.
