@@ -189,7 +189,59 @@ Proje yönergesinin 4. bölümündeki 10 zorunlu özelliğin kod karşılıklar�
 
 ## Ekran Görüntüleri
 
-Ekran görüntüleri için `screenshots/` dizini hazırlanmıştır. TUI, GUI ve CLI kullanım görüntüleri eklendiğinde bu bölümde bağlantılanacaktır.
+### Komut Satırı (CLI)
+
+**1. Bağımlılık Kontrolü ve Yardım Menüsü (`--bagimlilik-kontrol`, `--yardim`)**
+
+![CLI Bağımlılık Kontrolü ve Yardım Menüsü](screenshots/01_cli_bagimlilik_yardim.png)
+
+**2. Kullanıcı Detayı, Oturum Açabilenler ve Güvenlik Denetimi (`--detay`, `--oturum-acanlar`, `--guvenlik-denetimi`)**
+
+![CLI Kullanıcı Detayı ve Güvenlik Denetimi](screenshots/02_cli_denetim_detay.png)
+
+**3. CSV Toplu İçe/Dışa Aktarım ve CRUD İşlemleri**
+
+![CLI CSV ve CRUD İşlemleri](screenshots/03_cli_csv_ve_crud.png)
+
+**4. Otomatik Sistem Raporu, Cron Durumu ve Log Özeti (`--otomatik-rapor`, `--cron-durum`, `--log-ozeti`)**
+
+![CLI Sistem Raporu, Cron ve Log Özeti](screenshots/04_cli_rapor_log_cron.png)
+
+### Terminal Arayüzü (TUI — `whiptail`)
+
+**5. Ana Menü**
+
+![TUI Ana Menü](screenshots/05_tui_ana_menu.png)
+
+**6. Kullanıcı Detayı**
+
+![TUI Kullanıcı Detayı](screenshots/06_tui_kullanici_detay.png)
+
+**7. Sistem ve Özel Gruplar**
+
+![TUI Sistem ve Özel Gruplar](screenshots/07_tui_gruplar.png)
+
+**8. Güvenlik ve Yetki Denetimi**
+
+![TUI Güvenlik ve Yetki Denetimi](screenshots/08_tui_guvenlik_denetimi.png)
+
+### Grafik Arayüzü (GUI — `zenity`)
+
+**9. Ana Menü**
+
+![GUI Ana Menü](screenshots/09_gui_ana_menu.png)
+
+**10. Kullanıcı Yönetimi Alt Menüsü**
+
+![GUI Kullanıcı Yönetimi](screenshots/10_gui_kullanici_yonetimi.png)
+
+**11. Sistem Raporu ve Son İşlem Logları**
+
+![GUI Sistem Raporu ve Loglar](screenshots/11_gui_rapor_log.png)
+
+**12. Otomatik Rapor Zamanlayıcı (Cron)**
+
+![GUI Otomatik Rapor Zamanlayıcı](screenshots/12_gui_cron.png)
 
 ## Geliştirici
 
