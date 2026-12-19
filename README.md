@@ -21,7 +21,7 @@ Pardus GNU/Linux üzerinde kullanıcı ve grup yönetimi, CSV ile toplu kullanı
 
 ```text
 pardus-kyp/
-├── pardus-kyp.sh            # Ana başlatıcı, CLI argümanları, yetki kontrolü (242 satır)
+├── pardus-kyp.sh            # Ana başlatıcı, CLI argümanları, yetki kontrolü (243 satır)
 ├── lib/
 │   ├── cekirdek.sh          # Çekirdek işlevler: 29 fonksiyon (568 satır)
 │   ├── tui.sh               # whiptail terminal arayüzü: 22 fonksiyon (476 satır)
@@ -34,7 +34,7 @@ pardus-kyp/
 └── README.md
 ```
 
-Toplam betik boyutu: **1783 satır** (`pardus-kyp.sh` + `lib/*.sh`).
+Toplam betik boyutu: **1784 satır** (`pardus-kyp.sh` + `lib/*.sh`).
 
 ## Kurulum ve Bağımlılık Kontrolü
 
@@ -185,7 +185,7 @@ Proje yönergesinin 4. bölümündeki 10 zorunlu özelliğin kod karşılıklar�
 | 7 | Pipe zinciri (en az 3 komut) | `lib/cekirdek.sh:508` | `getent passwd \| awk ... \| sort` şeklinde 3 komutlu pipe zinciriyle oturum açabilen kullanıcılar sıralanır. |
 | 8 | Düzenli ifade (`grep`, `sed`, `awk`) | `lib/cekirdek.sh:508,554` | `awk` içinde `$7 !~ /(nologin\|false)$/` ve `grep -c "\[HATA\]"` düzenli ifadeleri kullanılır (ek `=~` doğrulama: `lib/cekirdek.sh:54,60`). |
 | 9 | Ayarlar (ayar dosyası) | `ayarlar.conf`, `lib/cekirdek.sh:7` | `ayarlari_yukle()` işlevi tüm eşik ve yol değerlerini `ayarlar.conf` dosyasından okur. |
-| 10 | Hata kontrolü | `pardus-kyp.sh:5,86-98,122-238`, `lib/cekirdek.sh:43,99,141,154,292,498-502` | `set -uo pipefail`, `root_kontrol()`, `bagimlilik_kontrol()`, çıkış kodu ve parametre kontrolleri bulunur. |
+| 10 | Hata kontrolü | `pardus-kyp.sh:5,86-98,122-239`, `lib/cekirdek.sh:43,99,141,154,292,498-502` | `set -uo pipefail`, `root_kontrol()`, `bagimlilik_kontrol()`, çıkış kodu ve parametre kontrolleri bulunur. |
 
 ## Ekran Görüntüleri
 

@@ -232,6 +232,7 @@ main() {
             arayuz_secim_ekrani
             ;;
         *)
+            komut_hata_logla "Bilinmeyen parametre: $arg"
             echo "HATA: Bilinmeyen parametre ($arg)" >&2
             kullanim_goster
             exit 1
