@@ -247,3 +247,10 @@ Proje yönergesinin 4. bölümündeki 10 zorunlu özelliğin kod karşılıklar�
 
 - **Arda Çelik** — Bursa Teknik Üniversitesi, Bilgisayar Mühendisliği
 - Depo: <https://github.com/ardacellik/pardus-kyp>
+ 
+## Tanıtım Videosu
+
+**YouTube:** https://www.youtube.com/watch?v=rh17tf1tYh4
+
+
+
